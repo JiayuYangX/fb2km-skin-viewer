@@ -2688,6 +2688,11 @@ window.addEventListener("load", async () => {
   await loadList();
   await syncSlot("open");           // the list starts on its first entry, paused
   setInterval(pollSkin, 1000);
+  // A tab in the background has its timers slowed down, and one the browser has
+  // put to sleep gets none at all: check the moment it is looked at again, so an
+  // edit made while the window was hidden shows up on switching back.
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) pollSkin(); });
+  window.addEventListener("focus", () => pollSkin());
 });
 
 // the viewer fingerprints the skin folder, so an edit shows up without a reload
