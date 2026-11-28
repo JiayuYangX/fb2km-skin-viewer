@@ -2702,6 +2702,14 @@ async function pollSkin() {
     v = (await (await fetch("/api/version", { cache: "no-store" })).json()).v;
   } catch (e) { return; }
   if (!v || v === state.fingerprint) return;
+  const previous = state.fingerprint;
   state.fingerprint = v;
-  await reloadSkins(false);   // re-reads skindef, keeps the selection, redraws
+  try {
+    await reloadSkins(false);   // re-reads skindef, keeps the selection, redraws
+  } catch (e) {
+    // a reload that fails leaves the old skin on screen: forget the new
+    // fingerprint so the next second tries again instead of calling it current
+    state.fingerprint = previous;
+    fetch("/api/log?msg=" + encodeURIComponent("skin reload failed: " + e)).catch(() => {});
+  }
 }
