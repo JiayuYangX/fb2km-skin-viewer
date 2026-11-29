@@ -1659,6 +1659,11 @@ static string skin_fingerprint(const Session &sess) {
         for (auto it = fs::recursive_directory_iterator(src.root, ec);
              !ec && it != fs::recursive_directory_iterator(); it.increment(ec)) {
             if (it.depth() > 3) { it.disable_recursion_pending(); }
+            // 跳过隐藏目录（.git 尤其致命：每次轮询都要遍历上万个对象）
+            if (it->is_directory(ec) && it->path().filename().string().rfind(".", 0) == 0) {
+                it.disable_recursion_pending();
+                continue;
+            }
             if (!it->is_regular_file(ec)) continue;
             string ext = lower(it->path().extension().string());
             if (ext != ".txt" && ext != ".png" && ext != ".jpg") continue;
