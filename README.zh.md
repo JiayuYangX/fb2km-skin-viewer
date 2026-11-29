@@ -199,17 +199,37 @@ g++ -std=c++20 -O2 -DTAGLIB_STATIC -static -o build/fbsv.exe viewer.cpp build/pa
 ## 设置文件
 
 `fbsv.ini` 放在 `fbsv.exe` 旁边，用来保存命令行给不了的东西：界面语言与主题、模拟的屏幕、
-以及优先选用哪种形状的子皮肤。程序只读不写，升级不会覆盖。`fbsv.ini.example` 是带注释的
-模板，复制成 `fbsv.ini` 后按需取消注释即可。
+以及优先选用哪种形状的子皮肤。程序只读不写，升级不会覆盖。把 `fbsv.ini.example` 复制成
+`fbsv.ini`，再按需取消注释即可；模板本身就是完整的参考，照抄如下：
 
-每行 `键 = 值`，`#` 与 `;` 开头为注释。
+```
+# fbsv settings. Keep this file next to fbsv.exe as plain fbsv.ini.
+# Lines are "key = value"; # and ; start a comment. The program never writes here.
 
-| 分组 | 键 |
-| --- | --- |
-| 界面 | `lang`（`zh` / `en`）、`theme`（`auto` / `dark` / `light`） |
-| 预览 | `dev`（`auto` 或 `1080x1920`）、`status`（`auto` 或状态栏高度）、`bar`（`1` / `0`） |
-| 启动 | `port`、`single`、`open`、`debug`、`top` |
-| 子皮肤 | `layout`（如 `9:16`，可重复，越靠前越优先）、`tolerance`（百分比） |
+# ---- interface ----
+#lang  = zh                     ; zh | en, default follows the system
+#theme = auto                   ; auto | dark | light
+
+# ---- preview ----
+#dev    = auto                  ; auto | 1080x1920
+#status = auto                  ; auto | 74
+#bar    = 1                     ; 1 | 0
+
+# ---- startup ----
+#port   = 17800
+#single = off                   ; off = hand the file to a running instance
+#open   = on                    ; open a browser on start
+#debug  = off
+#top    = off
+
+# ---- preferred subskins, most wanted first ----
+# A subskin is shaped for a screen, so entries are shapes, not names.
+# The first entry that has a subskin close enough wins; with nothing matching,
+# the skin's first subskin is used. ratio from the skin: WxH declaration.
+#layout = 9:16
+#layout = 4:3
+#tolerance = 15                 ; percent; how close counts as the same shape
+```
 
 命令行参数优先于文件，临时用 `--single` 之类不必改文件。
 

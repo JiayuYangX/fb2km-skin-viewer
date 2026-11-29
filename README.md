@@ -243,17 +243,38 @@ changes: the file in `web/`, one `RCDATA` line in `page.rc`, and one row in
 
 `fbsv.ini` next to `fbsv.exe` carries what the command line cannot: interface
 language and theme, the simulated screen, and which subskin shape to prefer. The
-program only reads it, never writes, so it survives upgrades. `fbsv.ini.example`
-is the annotated template; copy it to `fbsv.ini` and uncomment what you need.
+program only reads it, never writes, so it survives upgrades. Copy
+`fbsv.ini.example` to `fbsv.ini` and uncomment what you need - the template is the
+reference, reproduced here:
 
-Lines are `key = value`, `#` and `;` start a comment.
+```
+# fbsv settings. Keep this file next to fbsv.exe as plain fbsv.ini.
+# Lines are "key = value"; # and ; start a comment. The program never writes here.
 
-| group | keys |
-| --- | --- |
-| interface | `lang` (`zh` / `en`), `theme` (`auto` / `dark` / `light`) |
-| preview | `dev` (`auto` or `1080x1920`), `status` (`auto` or a bar height), `bar` (`1` / `0`) |
-| startup | `port`, `single`, `open`, `debug`, `top` |
-| subskin | `layout` (a ratio such as `9:16`, repeatable, most wanted first), `tolerance` (percent) |
+# ---- interface ----
+#lang  = zh                     ; zh | en, default follows the system
+#theme = auto                   ; auto | dark | light
+
+# ---- preview ----
+#dev    = auto                  ; auto | 1080x1920
+#status = auto                  ; auto | 74
+#bar    = 1                     ; 1 | 0
+
+# ---- startup ----
+#port   = 17800
+#single = off                   ; off = hand the file to a running instance
+#open   = on                    ; open a browser on start
+#debug  = off
+#top    = off
+
+# ---- preferred subskins, most wanted first ----
+# A subskin is shaped for a screen, so entries are shapes, not names.
+# The first entry that has a subskin close enough wins; with nothing matching,
+# the skin's first subskin is used. ratio from the skin: WxH declaration.
+#layout = 9:16
+#layout = 4:3
+#tolerance = 15                 ; percent; how close counts as the same shape
+```
 
 Command line flags win over the file, so a one-off `--single` does not need an edit.
 
