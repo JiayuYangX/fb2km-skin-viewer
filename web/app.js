@@ -2704,6 +2704,11 @@ async function pollSkin() {
   if (!v || v === state.fingerprint) return;
   const previous = state.fingerprint;
   state.fingerprint = v;
+  // 皮肤图片的 blob 是以 "base+文件名" 为键缓存的，不含版本号：不清掉的话，
+  // 指纹变了、URL 变了，页面仍会拿旧 blob 画，改过的图看起来像“又变回去了”
+  state.blobs.clear();
+  state.blobWait.clear();
+  state.blobTries.clear();
   try {
     await reloadSkins(false);   // re-reads skindef, keeps the selection, redraws
   } catch (e) {
