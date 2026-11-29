@@ -2628,6 +2628,8 @@ async function loadSkin(target = skins) {
 
 function fillSkins() {
   const sel = $("skin");
+  // 下拉自己记着的选择，比 state.skin 更可信：重建前先存下来
+  const wasValue = sel.value;
   sel.innerHTML = "";
   for (const name of skins.keys()) {
     const o = document.createElement("option");
@@ -2643,7 +2645,8 @@ function fillSkins() {
   if (asked && skins.has(asked)) state.skin = asked;
   // 重载后尽量停在原来那个皮肤上：键名一致就用它，否则找同名/同序的，
   // 最后才退回第一个（以前这里会直接跳回深色）
-  let keep = skins.has(state.skin) ? state.skin : null;
+  let keep = skins.has(state.skin) ? state.skin
+           : (wasValue && skins.has(wasValue) ? wasValue : null);
   if (!keep && state.skin) {
     const wanted = String(state.skin);
     keep = [...skins.keys()].find((k) => k === wanted || k.includes(wanted) || wanted.includes(k)) || null;
