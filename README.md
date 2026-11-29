@@ -25,6 +25,8 @@ out. A skin can be checked under close to real interaction.
   size, with the canvas dimensions next to the name.
 - **One file** - a single `fbsv.exe`, no install, no runtime to add.
 
+![The viewer](screenshots/ui.png)
+
 ## Usage
 
 ### Commands
@@ -42,10 +44,25 @@ A folder, a `.fbskin` or a track can also be dropped onto `fbsv.exe`.
 ### Options
 
 ```
---no-open    serve only, no browser
---single     do not start while another copy is running
---top        keep the console above other windows
---debug      append ?debug to the address that is opened
+-h, --help                 this text
+-V, --version              print the version
+--no-open                  serve only, no browser
+--single                   refuse to start while another copy runs
+--top                      keep the console above other windows
+--debug                    open with ?debug in the address
+--register                 add .fbskin to the Open with list
+--unregister               remove it again
+-s, --skin <path>          open this as the skin, whatever it looks like
+-a, --audio <path>         queue this as a track (may repeat)
+-l, --list <path>          queue this playlist (may repeat)
+--dev auto|WxH             follow the layout's size, or fix the screen
+--st auto|px               work the status bar height out, or set it
+--bar 0|1                  draw the status bar
+--theme auto|dark|light    colour scheme
+--lang zh|en               interface language
+--layout <name>            pick this subskin by name, over fbsv.ini
+--port <n>                 listen here instead of a free port
+--new                      start even though another copy is serving
 ```
 
 ### Interface
