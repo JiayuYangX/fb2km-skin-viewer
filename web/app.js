@@ -64,7 +64,7 @@ const state = {
   statusBarH: 0,             // the bar height typed in, when not following the layout
 };
 
-const skins = new Map();          // name -> { def, layouts, base }
+let skins = new Map();          // name -> { def, layouts, base }
 // fbsv.ini: which subskin ratios to prefer, most wanted first, and how far
 // off a candidate may be before it counts as a different shape
 let hints = { layouts: [], tolerance: 15 };
@@ -1852,8 +1852,11 @@ async function loadList() {
 // the one way skins reach the screen: parse, pick, show
 async function reloadSkins(selectNew) {
   const before = new Set(skins.keys());
-  skins.clear();
-  await loadSkin();
+  // 解析到一张新表里，全部就绪再一次性换上：中途不会出现“没有皮肤”的空窗，
+  // 页面也就不会在重载过程中闪白
+  const fresh = new Map();
+  await loadSkin(fresh);
+  skins = fresh;
   const added = [...skins.keys()].filter((k) => !before.has(k));
   if (selectNew && added.length) state.skin = added[0];
   if (!skins.size) { $("status").textContent = tr("msg.noSkin"); return; }
@@ -2523,7 +2526,7 @@ function syncProgress() {
 }
 
 // ------------------------------------------------------------- skin loading --
-async function loadSkin() {
+async function loadSkin(target = skins) {
   const status = $("status");
   const found = [];
   let labels = ["skin"];
@@ -2601,7 +2604,7 @@ async function loadSkin() {
     // once the bytes are in memory the stage can be redrawn from them
     Promise.all(warmed).then(() => { if (state.skinsReady) render(); });
 
-    skins.set(name, entry);
+    target.set(name, entry);
   }
 
 }
@@ -2621,7 +2624,13 @@ function fillSkins() {
   // ?skin= picks one by name, which makes a render reproducible for a report
   const asked = new URLSearchParams(location.search).get("skin");
   if (asked && skins.has(asked)) state.skin = asked;
-  const keep = skins.has(state.skin) ? state.skin : null;
+  // 重载后尽量停在原来那个皮肤上：键名一致就用它，否则找同名/同序的，
+  // 最后才退回第一个（以前这里会直接跳回深色）
+  let keep = skins.has(state.skin) ? state.skin : null;
+  if (!keep && state.skin) {
+    const wanted = String(state.skin);
+    keep = [...skins.keys()].find((k) => k === wanted || k.includes(wanted) || wanted.includes(k)) || null;
+  }
   sel.value = keep || sel.value || skins.keys().next().value;
   state.skin = sel.value;
   // the picker is the only place a skin is named, whether there is one or many
