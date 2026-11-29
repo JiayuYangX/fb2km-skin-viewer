@@ -217,6 +217,12 @@ document: around sixty functions, `[...]` conditional sections, `'` quoting,
 `$puts`/`$get` and the truth rules. Anything it cannot parse falls back to the
 sample text.
 
+## Status
+
+Written with AI assistance - the code, the layouts it renders and this document. The
+feature set is frozen: bug reports that come with a way to reproduce them are
+welcome, new features are not planned.
+
 ## Building
 
 ### Dependencies
