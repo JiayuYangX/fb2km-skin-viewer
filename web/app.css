@@ -370,7 +370,10 @@ main { display: flex; align-items: stretch; flex: 1 1 auto; min-height: 0; overf
 
 .lbl {
   display: block;
-  white-space: nowrap;
+  /* 皮肤的模板用连续空格当分隔（"MP3   16 bit / 44.1 kHz   Lossy"），
+     nowrap 只会阻止换行，HTML 仍把连续空格折成一个 —— 预览器于是比设备窄，
+     明明在设备上会被截断的文本在这里看起来放得下。pre 保留原始空格。 */
+  white-space: pre;
   overflow: hidden;
   text-overflow: ellipsis;
   font-family: "Roboto", "Noto Sans CJK SC", "Noto Sans SC", "Noto Sans CJK JP", "Noto Sans JP", "Microsoft YaHei", "Segoe UI Symbol", "Segoe UI", sans-serif;
