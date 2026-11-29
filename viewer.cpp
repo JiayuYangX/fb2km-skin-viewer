@@ -1815,6 +1815,37 @@ static void handle_client(SOCKET c, Session &sess, std::mutex &mtx) {
                     "{\"ok\":true,\"added\":" + std::to_string(added) +
                     ",\"count\":" + std::to_string(sess.tracks.size()) + "}");
         }
+    } else if (route.rfind("/api/skinfiles", 0) == 0) {
+        // 每个文件自己的版本号：页面用它在图片 URL 上做缓存失效，
+        // 只有真的变过的那张图才会换 URL，其余继续命中缓存
+        string label = query_value(target, "skin");
+        std::ostringstream o;
+        o << "{";
+        bool first = true;
+        for (const auto &src : sess.sources) {
+            if (src.label != label || !src.files.empty()) continue;
+            std::error_code ec;
+            for (auto it = fs::recursive_directory_iterator(src.root, ec);
+                 !ec && it != fs::recursive_directory_iterator(); it.increment(ec)) {
+                if (it.depth() > 3) { it.disable_recursion_pending(); }
+                if (it->is_directory(ec) && it->path().filename().string().rfind(".", 0) == 0) {
+                    it.disable_recursion_pending();
+                    continue;
+                }
+                if (!it->is_regular_file(ec)) continue;
+                string ext = lower(it->path().extension().string());
+                if (ext != ".txt" && ext != ".png" && ext != ".jpg") continue;
+                auto stamp = it->last_write_time(ec);
+                if (ec) continue;
+                if (!first) o << ",";
+                first = false;
+                o << "\"" << json_escape(utf8(it->path().filename().wstring())) << "\":\""
+                  << std::hex << (uint64_t)stamp.time_since_epoch().count() << std::dec << "\"";
+            }
+            break;
+        }
+        o << "}";
+        respond(c, "200 OK", "application/json; charset=utf-8", o.str());
     } else if (route.rfind("/skin/", 0) == 0) {
         string rest = url_decode(route.substr(6));   // labels may contain spaces
         const SkinSource *hit = nullptr;

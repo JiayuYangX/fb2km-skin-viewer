@@ -643,7 +643,8 @@ function imgURL(skin, file) {
   if (!skin || !skin.base || !file) return null;
   const stored = blobURL(skin, file);
   if (stored) return stored;
-  const url = skin.base + file + (state.fingerprint ? "?v=" + state.fingerprint : "");
+  const stamp = (skin.stamps && skin.stamps[file]) || state.fingerprint;
+  const url = skin.base + file + (stamp ? "?v=" + stamp : "");
   // anything the layout asks for that the warm list missed is fetched here, so a
   // later state change can still draw it after the server is gone
   if (state.skinsReady && !state.blobTries.has(url)) {
@@ -2555,7 +2556,12 @@ async function loadSkin(target = skins) {
     try {
       text = dec16(await (await fetch(base + def, { cache: "no-store" })).arrayBuffer());
     } catch (e) { continue; }
-    const entry = { def: parseSkindef(text), layouts: {},
+    // 每个文件自己的写入时间：图片 URL 用它做缓存失效，只换真的变过的那张
+    let stamps = {};
+    try {
+      stamps = await (await fetch("/api/skinfiles?skin=" + encodeURIComponent(name), { cache: "no-store" })).json() || {};
+    } catch (e) { stamps = {}; }
+    const entry = { def: parseSkindef(text), layouts: {}, stamps,
                     base: base.startsWith("/") ? base : "./" + base };
     // the old designer's entry name is the only marker of a 1.x skin, and the two
     // extra artwork types below are its feature
