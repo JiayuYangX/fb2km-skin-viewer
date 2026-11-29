@@ -1819,13 +1819,18 @@ static void handle_client(SOCKET c, Session &sess, std::mutex &mtx) {
         // 每个文件自己的版本号：页面用它在图片 URL 上做缓存失效，
         // 只有真的变过的那张图才会换 URL，其余继续命中缓存
         string label = query_value(target, "skin");
+        // 一个源可能提供多个皮肤：label 形如 "根/dark"，要拆开取子目录
+        string want = label, sub;
+        const size_t slash = label.find('/');
+        if (slash != string::npos) { want = label.substr(0, slash); sub = label.substr(slash + 1); }
         std::ostringstream o;
         o << "{";
         bool first = true;
         for (const auto &src : sess.sources) {
-            if (src.label != label || !src.files.empty()) continue;
+            if (src.label != want || !src.files.empty()) continue;
+            fs::path dir = sub.empty() ? src.root : src.root / wide(sub);
             std::error_code ec;
-            for (auto it = fs::recursive_directory_iterator(src.root, ec);
+            for (auto it = fs::recursive_directory_iterator(dir, ec);
                  !ec && it != fs::recursive_directory_iterator(); it.increment(ec)) {
                 if (it.depth() > 3) { it.disable_recursion_pending(); }
                 if (it->is_directory(ec) && it->path().filename().string().rfind(".", 0) == 0) {
