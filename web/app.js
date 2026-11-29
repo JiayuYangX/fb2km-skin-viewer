@@ -352,8 +352,14 @@ function parseSkindef(text) {
     const [, key, value] = m;
     if (/^\d+,\d+,\d+(;\w+)?$/.test(value)) {
       const [body, style = ""] = value.split(";");
-      colours[key] = "rgb(" + body + ")";
-      fonts[key] = { c: colours[key], b: /bold/.test(style), i: /italic/.test(style) };
+      const rgb = "rgb(" + body + ")";
+      // 设备只认文档列出的名字：backgroundcol / highlightcol / *_font / font-*。
+      // 自造的 “xxxcol” 会被静默忽略并退回背景色，这里如实照做。
+      const documented = key === "backgroundcol" || key === "highlightcol"
+        || key === "genericfont" || key === "artistfont" || key === "titlefont"
+        || key === "albumfont" || key.startsWith("font-");
+      if (documented) colours[key] = rgb;
+      fonts[key] = { c: rgb, b: /bold/.test(style), i: /italic/.test(style) };
     } else {
       meta[key] = value;          // name, author, version, skin-format…
     }
@@ -366,12 +372,18 @@ function stripComment(value) {
   return String(value == null ? "" : value).replace(/\s*\/\/.*$/, "").trim();
 }
 
+const warnedColours = new Set();
 function resolveColour(value, def) {
   const v = stripComment(value);
   for (const key of [v, v + "col", v + "font"]) {
     if (def.colours[key]) return def.colours[key];
   }
   if (/^\d+,\d+,\d+$/.test(v)) return "rgb(" + v + ")";
+  if (v && !warnedColours.has(v)) {
+    warnedColours.add(v);
+    console.warn("skin: unknown colour name '" + v + "', using backgroundcol");
+  }
+  if (v && def && def.colours.backgroundcol) return def.colours.backgroundcol;
   return null;
 }
 
