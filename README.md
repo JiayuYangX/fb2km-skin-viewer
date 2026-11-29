@@ -24,6 +24,7 @@ out. A skin can be checked under close to real interaction.
 - **Every layout** - lists all canvases in a skin and previews each at its native
   size, with the canvas dimensions next to the name.
 - **One file** - a single `fbsv.exe`, no install, no runtime to add.
+- **Double-click to open** - `fbsv --register` puts it in the Open with list for `.fbskin`.
 
 ![The viewer](screenshots/ui.png)
 
@@ -64,6 +65,17 @@ A folder, a `.fbskin` or a track can also be dropped onto `fbsv.exe`.
 --port <n>                 listen here instead of a free port
 --new                      start even though another copy is serving
 ```
+
+### File association
+
+`fbsv --register` makes the viewer an option for `.fbskin` files, so a skin can be
+opened by double-clicking it instead of dragging it onto the page. It writes only
+under `HKEY_CURRENT_USER`, needs no administrator rights, and can be undone with
+`fbsv --unregister`.
+
+Windows will not let a program make itself the default quietly, so the first time
+you still choose it once: right-click a `.fbskin`, Open with, Choose another app,
+and pick the viewer. After that a double-click opens the skin.
 
 ### Interface
 
