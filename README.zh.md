@@ -196,6 +196,23 @@ g++ -std=c++20 -O2 -DTAGLIB_STATIC -static -o build/fbsv.exe viewer.cpp build/pa
 
 `load_web_assets()` 通过 `read_resource()`（`FindResource`/`LoadResource`）将 `WEB_ASSETS` 中的条目读入一张表，`serve_web_asset()` 从该表响应 `/`、`/app.css`、`/tf.js`、`/app.js` 与 `/fonts/*`。新增资源只需三处改动：文件放入 `web/`，`page.rc` 增加一行 `RCDATA`，`WEB_ASSETS` 增加一行。
 
+## 设置文件
+
+`fbsv.ini` 放在 `fbsv.exe` 旁边，用来保存命令行给不了的东西：界面语言与主题、模拟的屏幕、
+以及优先选用哪种形状的子皮肤。程序只读不写，升级不会覆盖。`fbsv.ini.example` 是带注释的
+模板，复制成 `fbsv.ini` 后按需取消注释即可。
+
+每行 `键 = 值`，`#` 与 `;` 开头为注释。
+
+| 分组 | 键 |
+| --- | --- |
+| 界面 | `lang`（`zh` / `en`）、`theme`（`auto` / `dark` / `light`） |
+| 预览 | `dev`（`auto` 或 `1080x1920`）、`status`（`auto` 或状态栏高度）、`bar`（`1` / `0`） |
+| 启动 | `port`、`single`、`open`、`debug`、`top` |
+| 子皮肤 | `layout`（如 `9:16`，可重复，越靠前越优先）、`tolerance`（百分比） |
+
+命令行参数优先于文件，临时用 `--single` 之类不必改文件。
+
 ## 文件
 
 ```

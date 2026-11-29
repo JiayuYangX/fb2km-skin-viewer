@@ -239,6 +239,24 @@ The page and its assets are compiled into the resource section:
 changes: the file in `web/`, one `RCDATA` line in `page.rc`, and one row in
 `WEB_ASSETS`.
 
+## Settings file
+
+`fbsv.ini` next to `fbsv.exe` carries what the command line cannot: interface
+language and theme, the simulated screen, and which subskin shape to prefer. The
+program only reads it, never writes, so it survives upgrades. `fbsv.ini.example`
+is the annotated template; copy it to `fbsv.ini` and uncomment what you need.
+
+Lines are `key = value`, `#` and `;` start a comment.
+
+| group | keys |
+| --- | --- |
+| interface | `lang` (`zh` / `en`), `theme` (`auto` / `dark` / `light`) |
+| preview | `dev` (`auto` or `1080x1920`), `status` (`auto` or a bar height), `bar` (`1` / `0`) |
+| startup | `port`, `single`, `open`, `debug`, `top` |
+| subskin | `layout` (a ratio such as `9:16`, repeatable, most wanted first), `tolerance` (percent) |
+
+Command line flags win over the file, so a one-off `--single` does not need an edit.
+
 ## Files
 
 ```
