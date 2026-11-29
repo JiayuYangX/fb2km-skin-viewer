@@ -182,15 +182,35 @@ function fitLabels(root) {
       if (textWidth(el, size, full) > box * 0.98) {
         let cut = full;
         while (cut.length > 1 && textWidth(el, size, cut + "..") > box * 0.98) cut = cut.slice(0, -1);
-        el.textContent = cut + "..";
+        applyCut(el, cut.length);
         // the canvas and the layout can disagree by a hair: let the box settle it
         while (cut.length > 1 && el.scrollWidth > el.clientWidth) {
           cut = cut.slice(0, -1);
-          el.textContent = cut + "..";
+          applyCut(el, cut.length);
         }
       }
     }
   }
+}
+
+// Cutting a label by assigning textContent throws away the spans that carry the
+// bold/italic/font-colour runs, so a long title lost its styling exactly when it
+// needed ellipsizing. Shorten the spans in place instead and put the dots on the
+// last one, keeping whatever style that run had.
+function applyCut(el, n) {
+  let left = n, done = false;
+  for (const span of [...el.querySelectorAll("span")]) {
+    if (done) { span.remove(); continue; }
+    const text = span.textContent || "";
+    if (left >= text.length) { left -= text.length; continue; }
+    span.textContent = text.slice(0, left);
+    left = 0;
+    done = true;
+  }
+  const kept = [...el.querySelectorAll("span")].filter((s) => (s.textContent || "").length);
+  const last = kept[kept.length - 1];
+  if (last) last.textContent += "..";
+  else el.textContent = "..";
 }
 
 function buildRuns(raw, def, source) {
