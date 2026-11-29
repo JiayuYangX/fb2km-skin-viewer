@@ -1643,29 +1643,33 @@ static void load_web_assets() {
 
 // A cheap fingerprint of the skin folder: newest write time plus total size.
 // The page polls it and reloads itself when it changes.
+// A fingerprint of every skin that is open, not just the active one: the page can
+// switch to another skin on the client side, and then an edit to that folder has
+// to be noticed too. Packages live in memory and cannot change, so they add only
+// a constant.
 static string skin_fingerprint(const Session &sess) {
-    if (!sess.files.empty()) return "package";      // served from memory
-    // the built in skins live on no folder at all: walking the working directory
-    // would hash an entire project tree once a second
-    if (!skin_is_usable(sess.root)) return "package";
     uint64_t newest = 0;
     uint64_t total = 0;
     size_t count = 0;
-    std::error_code ec;
-    for (auto it = fs::recursive_directory_iterator(sess.root, ec);
-         it != fs::recursive_directory_iterator(); it.increment(ec)) {
-        if (ec) break;
-        if (!it->is_regular_file(ec)) continue;
-        string ext = lower(it->path().extension().string());
-        if (ext != ".txt" && ext != ".png" && ext != ".jpg") continue;
-        auto stamp = it->last_write_time(ec);
-        if (ec) continue;
-        uint64_t ticks = (uint64_t)stamp.time_since_epoch().count();
-        if (ticks > newest) newest = ticks;
-        total += (uint64_t)it->file_size(ec);
-        count++;
-        if (++count > 5000) break;
+    for (const auto &src : sess.sources) {
+        if (!src.files.empty()) { count++; continue; }
+        if (!skin_is_usable(src.root)) continue;
+        std::error_code ec;
+        for (auto it = fs::recursive_directory_iterator(src.root, ec);
+             !ec && it != fs::recursive_directory_iterator(); it.increment(ec)) {
+            if (!it->is_regular_file(ec)) continue;
+            string ext = lower(it->path().extension().string());
+            if (ext != ".txt" && ext != ".png" && ext != ".jpg") continue;
+            auto stamp = it->last_write_time(ec);
+            if (ec) continue;
+            uint64_t ticks = (uint64_t)stamp.time_since_epoch().count();
+            if (ticks > newest) newest = ticks;
+            total += (uint64_t)it->file_size(ec);
+            count++;
+            if (count > 5000) break;
+        }
     }
+    if (count == 0) return "package";
     std::ostringstream o;
     o << std::hex << newest << "-" << total << "-" << count;
     return o.str();
