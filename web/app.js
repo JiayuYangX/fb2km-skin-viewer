@@ -1857,14 +1857,25 @@ async function reloadSkins(selectNew) {
   // 页面也就不会在重载过程中闪白
   const fresh = new Map();
   await loadSkin(fresh);
+  // 新表里没有的皮肤不要丢：重载期间列表偶尔会少一项，丢掉会让下拉里那个主题
+  // “消失”并把选择挤到第一个。真正被删掉的皮肤，重启后再消失。
+  for (const [key, entry] of skins) if (!fresh.has(key)) fresh.set(key, entry);
+  const signatureOf = (map, skinKey, layoutKey) => {
+    const sk = map.get(skinKey);
+    const lay = sk && sk.layouts && sk.layouts[layoutKey];
+    return lay ? JSON.stringify(lay.els) : "";
+  };
+  const beforeSig = signatureOf(skins, state.skin, state.layout);
   skins = fresh;
+  const afterSig = signatureOf(skins, state.skin, state.layout);
   const added = [...skins.keys()].filter((k) => !before.has(k));
   if (selectNew && added.length) state.skin = added[0];
   if (!skins.size) { $("status").textContent = tr("msg.noSkin"); return; }
 
   const total = [...skins.values()].reduce((n, sk) => n + Object.keys(sk.layouts).length, 0);
   fillSkins();
-  render();
+  // 内容没变就不要重画：整块重建就是闪烁的来源
+  if (afterSig !== beforeSig || !afterSig) render();
   $("status").textContent = tr("msg.loaded", { skins: skins.size, layouts: total });
 }
 
