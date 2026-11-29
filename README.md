@@ -244,7 +244,7 @@ changes: the file in `web/`, one `RCDATA` line in `page.rc`, and one row in
 `fbsv.ini` next to `fbsv.exe` carries what the command line cannot: interface
 language and theme, the simulated screen, and which subskin shape to prefer. The
 program only reads it, never writes, so it survives upgrades. Copy
-`fbsv.ini.example` to `fbsv.ini` and uncomment what you need - the template is the
+[`fbsv.ini.example`](fbsv.ini.example) to `fbsv.ini` and uncomment what you need - the template is the
 reference, reproduced here:
 
 ```

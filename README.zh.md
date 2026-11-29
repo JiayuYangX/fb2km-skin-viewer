@@ -199,7 +199,7 @@ g++ -std=c++20 -O2 -DTAGLIB_STATIC -static -o build/fbsv.exe viewer.cpp build/pa
 ## 设置文件
 
 `fbsv.ini` 放在 `fbsv.exe` 旁边，用来保存命令行给不了的东西：界面语言与主题、模拟的屏幕、
-以及优先选用哪种形状的子皮肤。程序只读不写，升级不会覆盖。把 `fbsv.ini.example` 复制成
+以及优先选用哪种形状的子皮肤。程序只读不写，升级不会覆盖。把 [`fbsv.ini.example`](fbsv.ini.example) 复制成
 `fbsv.ini`，再按需取消注释即可；模板本身就是完整的参考，照抄如下：
 
 ```
