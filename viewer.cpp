@@ -1653,10 +1653,12 @@ static string skin_fingerprint(const Session &sess) {
     size_t count = 0;
     for (const auto &src : sess.sources) {
         if (!src.files.empty()) { count++; continue; }
-        if (!skin_is_usable(src.root)) continue;
+        // a source may be the folder that *holds* the skins (an opened project
+        // root, say) rather than one skin: walk it either way, a few levels deep
         std::error_code ec;
         for (auto it = fs::recursive_directory_iterator(src.root, ec);
              !ec && it != fs::recursive_directory_iterator(); it.increment(ec)) {
+            if (it.depth() > 3) { it.disable_recursion_pending(); }
             if (!it->is_regular_file(ec)) continue;
             string ext = lower(it->path().extension().string());
             if (ext != ".txt" && ext != ".png" && ext != ".jpg") continue;
