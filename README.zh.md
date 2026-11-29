@@ -17,19 +17,33 @@
 - **覆盖全部布局** - 列出皮肤里所有画布，按原始比例逐个预览，尺寸标在名字旁边。
 - **单文件** - 一个 `fbsv.exe`，无需安装，也没有运行库依赖。
 
+![预览器界面](screenshots/ui.png)
+
 ## 使用
 
 ### 启动命令
 
 ```
-fbsv.exe                          打开所在目录的皮肤，并加载两套内置皮肤
-fbsv.exe <目录>                   打开指定的皮肤目录
-fbsv.exe <皮肤.fbskin>            打开打包皮肤
-fbsv.exe <目录> <曲目>            同时加载曲目，填充正在播放界面
-fbsv.exe <目录> <列表.m3u8>       同时加载播放列表
+-h, --help                 显示这段帮助
+-V, --version              打印版本
+--no-open                  只起服务，不开浏览器
+--single                   已有实例运行时不再启动
+--top                      控制台窗口置顶
+--debug                    打开地址时带上 ?debug
+--register                 把 .fbskin 加入「打开方式」列表
+--unregister               再移除
+-s, --skin <路径>          强制把这个当作皮肤打开
+-a, --audio <路径>         作为曲目入列（可重复）
+-l, --list <路径>          作为播放列表入列（可重复）
+--dev auto|WxH             按布局尺寸，或固定屏幕尺寸
+--st auto|像素             自动推算状态栏高度，或直接指定
+--bar 0|1                  是否绘制状态栏
+--theme auto|dark|light    配色
+--lang zh|en               界面语言
+--layout <名称>            按名字选子皮肤，优先于 fbsv.ini
+--port <端口>              指定端口，否则用空闲端口
+--new                      即使已有实例也启动新实例
 ```
-
-目录、`.fbskin` 或曲目也可直接拖到 `fbsv.exe` 上。
 
 ### 参数
 
