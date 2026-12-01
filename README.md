@@ -52,6 +52,7 @@ A folder, a `.fbskin` or a track can also be dropped onto `fbsv.exe`.
 --top                      keep the console above other windows
 --debug                    open with ?debug in the address
 --register                 add .fbskin to the Open with list
+--extract <pkg> [dir]      write the package out as a folder
 --unregister               remove it again
 -s, --skin <path>          open this as the skin, whatever it looks like
 -a, --audio <path>         queue this as a track (may repeat)
@@ -76,6 +77,17 @@ under `HKEY_CURRENT_USER`, needs no administrator rights, and can be undone with
 Windows will not let a program make itself the default quietly, so the first time
 you still choose it once: right-click a `.fbskin`, Open with, Choose another app,
 and pick the viewer. After that a double-click opens the skin.
+
+### Extracting a package
+
+`fbsv --extract skin.fbskin [folder]` writes a package back out as plain files. It
+handles both containers: the current ZIP-based format 2, and the format 1 packages
+the old designer produced, which are a run of `DGC` records rather than a zip. Entry
+names are checked before writing - absolute paths, drive letters and `..` are refused -
+so an old package cannot scatter files outside the target folder.
+
+With no folder given, the package name decides: `Eclipse-Dark.fbskin` becomes
+`Eclipse-Dark/` next to it.
 
 ### Interface
 

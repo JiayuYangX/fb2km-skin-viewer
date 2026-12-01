@@ -249,6 +249,7 @@ static void usage() {
     printf("  %-22s %s\n", "", "port, single, open, debug, top, layout, tolerance");
     printf("  %-22s %s\n", "--register", "add .fbskin to the Open with list");
     printf("  %-22s %s\n", "--unregister", "remove it again");
+    printf("  %-22s %s\n", "--extract <pkg> [dir]", "write the package out as a folder");
     printf("\n%s\n", bold("view").c_str());
     printf("  %-22s %s\n", "-s, --skin <path>", "open this as the skin, whatever it looks like");
     printf("  %-22s %s\n", "-a, --audio <path>", "queue this as a track (may repeat)");
@@ -401,6 +402,62 @@ static bool read_package(const vector<uint8_t> &buf, vector<ZipEntry> &out, vect
         return read_dgc(buf, out, skipped);
     }
     return read_zip(buf, out, skipped);
+}
+
+// --extract: write a package back out as a folder, so a format 1 (DGC) skin can be
+// looked at with ordinary tools. Entry names come from the package, so they are
+// checked before use: no absolute paths, no drive letters, no "..".
+static bool entry_path_is_safe(const string &name, string &clean) {
+    clean = name;
+    for (auto &c : clean) if (c == '\\') c = '/';
+    while (!clean.empty() && clean.front() == '/') clean.erase(clean.begin());
+    if (clean.empty()) return false;
+    if (clean.size() > 1 && clean[1] == ':') return false;
+    size_t start = 0;
+    while (start <= clean.size()) {
+        size_t slash = clean.find('/', start);
+        string part = clean.substr(start, slash == string::npos ? string::npos : slash - start);
+        if (part == "..") return false;
+        if (slash == string::npos) break;
+        start = slash + 1;
+    }
+    return true;
+}
+
+static int extract_package(const fs::path &pkg, fs::path out) {
+    std::error_code ec;
+    if (!fs::is_regular_file(pkg, ec)) {
+        fprintf(stderr, "no such file: %s\n", utf8(pkg.wstring()).c_str());
+        return 1;
+    }
+    string raw = read_file(pkg);
+    vector<uint8_t> buf(raw.begin(), raw.end());
+    vector<ZipEntry> entries;
+    vector<string> skipped;
+    if (!read_package(buf, entries, skipped) || entries.empty()) {
+        fprintf(stderr, "cannot read %s as a package\n", utf8(pkg.wstring()).c_str());
+        return 1;
+    }
+    if (out.empty()) out = pkg.parent_path() / pkg.stem();
+    int written = 0, refused = 0;
+    for (auto &e : entries) {
+        string rel;
+        if (!entry_path_is_safe(e.name, rel)) {
+            fprintf(stderr, "  skipped (unsafe name): %s\n", e.name.c_str());
+            refused++;
+            continue;
+        }
+        fs::path dst = out / fs::u8path(rel);
+        fs::create_directories(dst.parent_path(), ec);
+        std::ofstream f(dst, std::ios::binary);
+        if (!f) { fprintf(stderr, "  cannot write %s\n", utf8(dst.wstring()).c_str()); refused++; continue; }
+        f.write((const char *)e.data.data(), (std::streamsize)e.data.size());
+        written++;
+    }
+    printf("%s: %d file%s\n", utf8(out.wstring()).c_str(), written, written == 1 ? "" : "s");
+    for (auto &name : skipped) fprintf(stderr, "  skipped (compressed): %s\n", name.c_str());
+    if (refused) fprintf(stderr, "  %d entr%s refused\n", refused, refused == 1 ? "y" : "ies");
+    return refused && !written ? 1 : 0;
 }
 
 // .fbskin packages are stored (uncompressed); deflated entries are reported
@@ -2376,6 +2433,12 @@ int main() {
         if (arg == L"--port") { explicitPort = _wtoi(value(L"--port").c_str()); portGiven = true; continue; }
         if (arg == L"--register") { handleAssociation(true); return 0; }
         if (arg == L"--unregister") { handleAssociation(false); return 0; }
+        if (arg == L"--extract") {
+            fs::path pkg(value(L"--extract"));
+            fs::path out;
+            if (i + 1 < argc && argvw[i + 1][0] != L'-') out = fs::path(value(L"--extract"));
+            return extract_package(pkg, out);
+        }
 
         // the view flags: they only ever become the query of the address
         if (arg == L"-s" || arg == L"--skin") { skinFlag = fs::path(value(L"--skin")); continue; }
