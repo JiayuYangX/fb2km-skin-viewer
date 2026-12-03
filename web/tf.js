@@ -105,9 +105,9 @@ window.TF = (function () {
   // evalNodes reports as firstB.
   const plain = (s) => {
     const t = String(s);
-    return { s: t, b: t !== "" && t !== "0" };
+    return { s: t, b: t !== "" && t !== "0", f: false };
   };
-  const truth = (b, s) => ({ s: s === undefined ? "" : String(s), b: !!b });
+  const truth = (b, s) => ({ s: s === undefined ? "" : String(s), b: !!b, f: false });
 
   function width(s) {
     let n = 0;
@@ -132,15 +132,18 @@ window.TF = (function () {
   const FN = {
     if: (a) => {
       const v = a(0).b ? a(1) : (a.count > 2 ? a(2) : truth(false));
-      return { s: v.s, b: v.b || (v.s.trim() !== "" && v.s.trim() !== "0") };
+      // the chosen branch keeps its own origin: a [...] section shows only when the
+      // value came out of a field, not when $if produced literal text
+      return { s: v.s, b: v.b || (v.s.trim() !== "" && v.s.trim() !== "0"), f: v.f };
     },
-    if2: (a) => (a(0).b ? a(0) : a(1)),
+    if2: (a) => { const v = a(0).b ? a(0) : a(1); return { s: v.s, b: v.b, f: v.f }; },
     if3: (a) => {
       for (let i = 0; i < a.count - 1; i++) {
         const v = a(i);
-        if (v.b) return v;
+        if (v.b) return { s: v.s, b: v.b, f: v.f };
       }
-      return a(a.count - 1);
+      const v = a(a.count - 1);
+      return { s: v.s, b: v.b, f: v.f };
     },
     ifequal: (a) => (num(a(0).s) === num(a(1).s) ? a(2) : a(3)),
     ifgreater: (a) => (num(a(0).s) > num(a(1).s) ? a(2) : a(3)),
@@ -325,16 +328,19 @@ window.TF = (function () {
     meta: (a) => {
       const name = String(a(0).s).toLowerCase();
       const v = a.fields[name];
-      return truth(v !== undefined && v !== "", v === undefined ? "" : v);
+      const has = v !== undefined && v !== "";
+      return { s: v === undefined ? "" : v, b: has, f: has };
     },
     info: (a) => {
       const name = "__" + String(a(0).s).toLowerCase();
       const v = a.fields[name];
-      return truth(v !== undefined && v !== "", v === undefined ? "" : v);
+      const has = v !== undefined && v !== "";
+      return { s: v === undefined ? "" : v, b: has, f: has };
     },
     get: (a) => {
       const v = a.vars[String(a(0).s).toLowerCase()];
-      return truth(v !== undefined && v !== "", v === undefined ? "" : v);
+      const has = v !== undefined && v !== "";
+      return { s: v === undefined ? "" : v, b: has, f: has };
     },
     put: (a) => {
       const v = a(1);
@@ -346,6 +352,21 @@ window.TF = (function () {
       return truth(false);
     },
   };
+
+  // Every other function hands the field origin of its first argument through, so
+  // $caps(%codec%) still counts as a value while $if(...,'text',) does not.
+  for (const name of Object.keys(FN)) {
+    if (name === "if" || name === "if2" || name === "if3") continue;
+    const fn = FN[name];
+    FN[name] = (a) => {
+      const v = fn(a);
+      if (v && !v.f && a.count > 0) {
+        const first = a(0);
+        if (first && first.f) v.f = true;
+      }
+      return v;
+    };
+  }
 
   function sum(a, op) {
     let acc = num(a(0).s);
@@ -361,44 +382,46 @@ window.TF = (function () {
   function evalNodes(nodes, ctx) {
     let s = "";
     let b = false;
-    // firstB is the truthiness of the first field or function in this run, null
-    // while only literals have been seen. A [...] section shows when that first
-    // value exists; plain text inside it never decides on its own.
-    let firstB = null;
+    // f records that some part of this run came out of a field. Only such a value
+    // makes a [...] section appear; text the skin wrote itself never does, which is
+    // what the app does and what the probe on a device confirmed.
+    let f = false;
     for (const node of nodes) {
       if (node.t === "lit") { s += node.v; continue; }
       if (node.t === "field") {
         const v = ctx.fields[node.n];
         const has = v !== undefined && v !== "";
-        if (firstB === null) firstB = has;
-        if (has) { s += v; b = true; }
+        if (has) { s += v; b = true; f = true; }
         continue;
       }
       if (node.t === "cond") {
         const inner = evalNodes(node.body, ctx);
-        const show = inner.firstB === null ? false : inner.firstB;
-        if (firstB === null) firstB = show;
-        if (show) { s += inner.s; b = true; }
+        if (inner.f) { s += inner.s; b = true; f = true; }
         continue;
       }
       const fn = FN[node.n];
       if (!fn) continue;                     // unknown function: drop it, as the app does
-      const arg = (i) => (i < node.args.length ? evalNodes(node.args[i], ctx) : plain(""));
+      // the argument is memoised so a function may read it twice (once to decide,
+      // once to pass the origin along) without running it twice
+      const cache = new Map();
+      const arg = (i) => {
+        if (cache.has(i)) return cache.get(i);
+        const v = i < node.args.length ? evalNodes(node.args[i], ctx) : plain("");
+        cache.set(i, v);
+        return v;
+      };
       arg.count = node.args.length;
       arg.fields = ctx.fields;
       arg.vars = ctx.vars;
       const v = fn(arg);
-      if (firstB === null) firstB = v.b;
       if (v.b) b = true;
+      if (v.f) f = true;
       s += v.s;
     }
     // a run of nothing but text still answers as a value when it is used as an
     // argument: $if(1,...) is true, $if(0,...) and $if('',...) are not
-    if (firstB === null) {
-      const text = s.trim();
-      b = text !== "" && text !== "0";
-    }
-    return { s, b, firstB };
+    if (!f && b === false && s.trim() !== "" && s.trim() !== "0") b = true;
+    return { s, b, f };
   }
 
   function format(script, fields, vars) {
