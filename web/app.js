@@ -271,7 +271,10 @@ function buildRuns(raw, def, source) {
     const text = buf;
     buf = "";
     const fields = fieldSet(src);
-    push(window.TF ? window.TF.format(text, fields, vars) : text);
+    // %bitrate% is a bare number on the device; the legacy [bitrate] element is
+    // what carries " kbps", so the formatting pass gets the stripped value
+    const forTf = Object.assign({}, fields, { bitrate: fields.__bitrate !== undefined ? fields.__bitrate : fields.bitrate });
+    push(window.TF ? window.TF.format(text, forTf, vars) : text);
   };
 
   // the pre-titleformatting tags, kept because skins still use them
