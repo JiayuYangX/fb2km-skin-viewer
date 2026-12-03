@@ -1203,8 +1203,11 @@ static bool apply_inputs(Session &sess, const fs::path &skin,
         if (!open_skin_path(sess, skin, err)) return false;
         logline("skin    %s", utf8(sess.root.filename().wstring()).c_str());
     } else if (!sess.sources.empty()) {
-        // the built in skins are loaded just the same, and say so
-        logline("skin    %s (built in)", sess.sources[sess.active].label.c_str());
+        // every built in skin is loaded; say which one is on screen
+        for (size_t k = 0; k < sess.sources.size(); k++) {
+            logline("skin    %s (built in%s)", sess.sources[k].label.c_str(),
+                    k == sess.active ? ", active" : "");
+        }
     }
     for (const auto &in : inputs) {
         if (is_playlist(in)) {
