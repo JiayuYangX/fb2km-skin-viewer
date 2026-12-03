@@ -99,7 +99,14 @@ window.TF = (function () {
     return m ? parseInt(m[1], 10) : 0;
   }
 
-  const plain = (s) => ({ s: String(s), b: false });
+  // A literal is a value as far as $if() is concerned: "1" is true, "0" and the
+  // empty string are not, everything else is. Text alone does not make a [...] 
+  // section appear - only a field or a function inside it can, which is what
+  // evalNodes reports as firstB.
+  const plain = (s) => {
+    const t = String(s);
+    return { s: t, b: t !== "" && t !== "0" };
+  };
   const truth = (b, s) => ({ s: s === undefined ? "" : String(s), b: !!b });
 
   function width(s) {
@@ -123,7 +130,10 @@ window.TF = (function () {
   // Each function receives (arg, ctx) where arg(i) evaluates lazily, so $if and
   // friends never touch the branch they do not take.
   const FN = {
-    if: (a) => (a(0).b ? a(1) : (a.count > 2 ? a(2) : truth(false))),
+    if: (a) => {
+      const v = a(0).b ? a(1) : (a.count > 2 ? a(2) : truth(false));
+      return { s: v.s, b: v.b || (v.s.trim() !== "" && v.s.trim() !== "0") };
+    },
     if2: (a) => (a(0).b ? a(0) : a(1)),
     if3: (a) => {
       for (let i = 0; i < a.count - 1; i++) {
@@ -351,16 +361,24 @@ window.TF = (function () {
   function evalNodes(nodes, ctx) {
     let s = "";
     let b = false;
+    // firstB is the truthiness of the first field or function in this run, null
+    // while only literals have been seen. A [...] section shows when that first
+    // value exists; plain text inside it never decides on its own.
+    let firstB = null;
     for (const node of nodes) {
       if (node.t === "lit") { s += node.v; continue; }
       if (node.t === "field") {
         const v = ctx.fields[node.n];
-        if (v !== undefined && v !== "") { s += v; b = true; }
+        const has = v !== undefined && v !== "";
+        if (firstB === null) firstB = has;
+        if (has) { s += v; b = true; }
         continue;
       }
       if (node.t === "cond") {
         const inner = evalNodes(node.body, ctx);
-        if (inner.b) { s += inner.s; b = true; }
+        const show = inner.firstB === null ? false : inner.firstB;
+        if (firstB === null) firstB = show;
+        if (show) { s += inner.s; b = true; }
         continue;
       }
       const fn = FN[node.n];
@@ -370,10 +388,17 @@ window.TF = (function () {
       arg.fields = ctx.fields;
       arg.vars = ctx.vars;
       const v = fn(arg);
+      if (firstB === null) firstB = v.b;
       if (v.b) b = true;
       s += v.s;
     }
-    return { s, b };
+    // a run of nothing but text still answers as a value when it is used as an
+    // argument: $if(1,...) is true, $if(0,...) and $if('',...) are not
+    if (firstB === null) {
+      const text = s.trim();
+      b = text !== "" && text !== "0";
+    }
+    return { s, b, firstB };
   }
 
   function format(script, fields, vars) {
