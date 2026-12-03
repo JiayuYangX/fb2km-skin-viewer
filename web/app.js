@@ -379,10 +379,12 @@ function parseSkindef(text) {
       const rgb = "rgb(" + body + ")";
       // 设备只认文档列出的名字：backgroundcol / highlightcol / *_font / font-*。
       // 自造的 “xxxcol” 会被静默忽略并退回背景色，这里如实照做。
+      // "color-x" declares a named colour that elements refer to as "x"
+      const named = key.startsWith("color-") ? key.slice(6) : key;
       const documented = key === "backgroundcol" || key === "highlightcol"
         || key === "genericfont" || key === "artistfont" || key === "titlefont"
-        || key === "albumfont" || key.startsWith("font-");
-      if (documented) colours[key] = rgb;
+        || key === "albumfont" || key.startsWith("font-") || key.startsWith("color-");
+      if (documented) colours[named] = rgb;
       fonts[key] = { c: rgb, b: /bold/.test(style), i: /italic/.test(style) };
     } else {
       meta[key] = value;          // name, author, version, skin-format…
