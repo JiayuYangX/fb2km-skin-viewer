@@ -1739,6 +1739,23 @@ static const WebAsset WEB_ASSETS[] = {
     {"/fonts/Roboto-MediumItalic.woff2", L"ROBOTO_MEDIUM_ITALIC", "font/woff2"},
     {"/fonts/Roboto-Italic.woff2",     L"ROBOTO_ITALIC",      "font/woff2"},
     {"/fonts/Roboto-BoldItalic.woff2", L"ROBOTO_BOLD_ITALIC", "font/woff2"},
+    {"/fonts/emoji-1.woff2", L"EMOJI_1", "font/woff2"},
+    {"/fonts/emoji-10.woff2", L"EMOJI_10", "font/woff2"},
+    {"/fonts/emoji-11.woff2", L"EMOJI_11", "font/woff2"},
+    {"/fonts/emoji-2.woff2", L"EMOJI_2", "font/woff2"},
+    {"/fonts/emoji-3.woff2", L"EMOJI_3", "font/woff2"},
+    {"/fonts/emoji-4.woff2", L"EMOJI_4", "font/woff2"},
+    {"/fonts/emoji-5.woff2", L"EMOJI_5", "font/woff2"},
+    {"/fonts/emoji-6.woff2", L"EMOJI_6", "font/woff2"},
+    {"/fonts/emoji-7.woff2", L"EMOJI_7", "font/woff2"},
+    {"/fonts/emoji-8.woff2", L"EMOJI_8", "font/woff2"},
+    {"/fonts/emoji-9.woff2", L"EMOJI_9", "font/woff2"},
+    {"/fonts/symbols-1.woff2", L"SYMBOLS_1", "font/woff2"},
+    {"/fonts/symbols-2.woff2", L"SYMBOLS_2", "font/woff2"},
+    {"/fonts/symbols-3.woff2", L"SYMBOLS_3", "font/woff2"},
+    {"/fonts/symbols-4.woff2", L"SYMBOLS_4", "font/woff2"},
+    {"/fonts/symbols-5.woff2", L"SYMBOLS_5", "font/woff2"},
+    {"/fonts/symbols-6.woff2", L"SYMBOLS_6", "font/woff2"},
 };
 
 static std::map<std::string, std::string> g_web;
