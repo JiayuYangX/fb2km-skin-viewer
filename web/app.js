@@ -2198,7 +2198,7 @@ const I18N = {
     "order.one": "单曲",
     "order.shuffle": "随机",
     "repeat": "重复",
-    "stop.after": "当前曲目后停止",
+    "stop.after": "当前播完后停止",
   },
   en: {
     "app.title": "fb2km Skin Viewer",
