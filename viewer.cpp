@@ -751,6 +751,8 @@ static std::string shrink_jpeg(const std::vector<uint8_t> &in, int maxSide) {
 struct Media {
     bool ok = false;
     string container, title, artist, album, year, composer;
+    string genre, track, track_total, disc, disc_total, rating, peak_db;
+    string peak, album_peak, album_peak_db;
     int bits = 0, rate = 0, channels = 0, bitrate = 0;
     double seconds = 0;
     double rg_track = 0, rg_album = 0;
@@ -815,12 +817,32 @@ static Media read_media(const fs::path &path) {
         if (auto y = tag->year(); y > 0) m.year = std::to_string(y);
     }
 
+    // ID3 keeps "03/26" in one field; vorbis sometimes splits it, sometimes not
+    auto split_num = [](const string &v, string &num, string &total) {
+        const size_t slash = v.find('/');
+        num = v.substr(0, slash == string::npos ? string::npos : slash);
+        total = slash == string::npos ? "" : v.substr(slash + 1);
+        for (auto *s : {&num, &total}) {
+            while (!s->empty() && s->front() == ' ') s->erase(s->begin());
+            while (!s->empty() && s->back() == ' ') s->pop_back();
+        }
+    };
     // vorbis comments and anything else TagLib exposes as a property
     auto take = [&](const string &rawKey, const string &value) {
         string k = lower(rawKey);
         if (k == "replaygain_track_gain") { m.rg_track = parse_gain(value); m.has_rg = true; }
         else if (k == "replaygain_album_gain") { m.rg_album = parse_gain(value); m.has_rg = true; }
         else if (k == "date" && !value.empty()) m.year = value.substr(0, 10);
+        else if (k == "genre") m.genre = value;
+        else if (k == "tracknumber") split_num(value, m.track, m.track_total);
+        else if (k == "totaltracks" && m.track_total.empty()) m.track_total = value;
+        else if (k == "discnumber") split_num(value, m.disc, m.disc_total);
+        else if (k == "totaldiscs" && m.disc_total.empty()) m.disc_total = value;
+        else if (k == "rating") m.rating = value;
+        else if (k == "replaygain_track_peak") m.peak = value;
+        else if (k == "replaygain_track_peak_db") m.peak_db = value;
+        else if (k == "replaygain_album_peak") m.album_peak = value;
+        else if (k == "replaygain_album_peak_db") m.album_peak_db = value;
     };
     auto props = ref.file()->properties();
     for (auto it = props.begin(); it != props.end(); ++it) {
@@ -1363,7 +1385,10 @@ static string fields_json(const Media &m, const fs::path &file) {
     put("__bitrate", m.bitrate ? std::to_string(m.bitrate) : "");
     put("bitspersample", m.bits ? std::to_string(m.bits) : "");
     put("__bitspersample", m.bits ? std::to_string(m.bits) : "");
-    put("channels", m.channels ? std::to_string(m.channels) : "");
+    // the device prints the word, not the count, for %channels%
+    put("channels", m.channels == 1 ? "Mono" : m.channels == 2 ? "Stereo"
+                      : m.channels ? std::to_string(m.channels) : "");
+    put("__channels", m.channels ? std::to_string(m.channels) : "");
     put("__encoding", m.bits ? "lossless" : "lossy");
     if (m.has_rg) {
         std::ostringstream t, a;
@@ -1374,6 +1399,45 @@ static string fields_json(const Media &m, const fs::path &file) {
     } else {
         put("replaygain_track_gain", "");
         put("replaygain_album_gain", "");
+    }
+    put("genre", m.genre);
+    put("tracknumber", m.track);
+    put("totaltracks", m.track_total);
+    put("discnumber", m.disc);
+    put("totaldiscs", m.disc_total);
+    put("rating", m.rating);
+    put("replaygain_track_peak", m.peak);
+    put("replaygain_track_peak_db", m.peak_db);
+    put("replaygain_album_peak", m.album_peak);
+    put("replaygain_album_peak_db", m.album_peak_db);
+    // the length variants the reference lists, all derived from the duration
+    {
+        const double secs = m.seconds;
+        std::ostringstream ls, lsf, lx;
+        ls << (long long)(secs + 0.5);
+        lsf << std::fixed << std::setprecision(3) << secs;
+        const long long whole = (long long)secs;
+        lx << (whole / 60) << ":" << std::setw(2) << std::setfill('0') << (whole % 60) << "."
+           << std::setw(3) << (long long)((secs - whole) * 1000 + 0.5);
+        put("length_seconds", secs > 0 ? ls.str() : "");
+        put("length_seconds_fp", secs > 0 ? lsf.str() : "");
+        put("length_ex", secs > 0 ? lx.str() : "");
+        put("length_samples", (secs > 0 && m.rate) ? std::to_string((long long)(secs * m.rate + 0.5)) : "");
+    }
+    {
+        std::error_code ec;
+        const auto size = fs::file_size(file, ec);
+        if (!ec) {
+            put("filesize", std::to_string((unsigned long long)size));
+            std::ostringstream nat;
+            if (size >= 1024ull * 1024) nat << std::fixed << std::setprecision(1) << (size / 1048576.0) << " MB";
+            else if (size >= 1024) nat << (size / 1024) << " KB";
+            else nat << size << " B";
+            put("filesize_natural", nat.str());
+        } else {
+            put("filesize", "");
+            put("filesize_natural", "");
+        }
     }
     put("path", utf8(file.wstring()));
     put("_path_raw", "file:///" + utf8(file.wstring()));

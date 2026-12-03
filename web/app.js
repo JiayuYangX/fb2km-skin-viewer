@@ -106,8 +106,29 @@ function fieldSet(source) {
     ? (state.nextFields || {}) : (state.fields || {});
   const out = Object.assign({}, base);
   if (!out.length) out.length = mediaDuration() ? clock(mediaDuration()) : "";
-  if (!out.playback_time) out.playback_time = clock(state.current || 0);
+  // the element is the only thing that knows where playback really is; state.pos is
+  // a fraction kept for the seek bar, so it cannot answer this on its own
+  const el = $("audio");
+  const elapsed = el && isFinite(el.currentTime) ? el.currentTime : 0;
+  if (!out.playback_time) out.playback_time = clock(elapsed);
   if (!out.streamtitle) out.streamtitle = out.title || "";
+  // the playback and list fields the reference lists; none of them live in a file,
+  // so they are worked out here rather than sent by the server
+  const total = mediaDuration();
+  const now = elapsed;
+  out.playback_time_seconds = String(Math.round(now));
+  out.playback_time_remaining = total > 0 ? clock(Math.max(0, total - now)) : "";
+  out.playback_time_remaining_seconds = total > 0 ? String(Math.round(Math.max(0, total - now))) : "";
+  out.isplaying = state.playing ? "1" : "";
+  out.ispaused = !state.playing && state.hasAudio && now > 0 ? "1" : "";
+  out.list_index = state.index >= 0 ? String(state.index + 1) : "";
+  out.list_total = state.entries ? String(state.entries.length) : "";
+  out.queue_index = "";
+  out.queue_total = "";
+  out.subsong = "0";
+  // only set when this track's artist differs from the album artist
+  out["track artist"] = out.artist && out["album artist"] && out.artist !== out["album artist"]
+    ? out.artist : "";
   return out;
 }
 
