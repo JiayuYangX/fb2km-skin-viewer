@@ -102,8 +102,12 @@ function mediaDuration() {
 }
 
 function fieldSet(source) {
-  const base = String(source || "").startsWith("next")
-    ? (state.nextFields || {}) : (state.fields || {});
+  // a stop closes the file: the device then knows no tags at all, so the labels
+  // outside the playing branch (the info column) must go blank as well, not keep
+  // showing whatever was last played
+  const base = state.stopped ? {}
+    : String(source || "").startsWith("next")
+      ? (state.nextFields || {}) : (state.fields || {});
   const out = Object.assign({}, base);
   if (!out.length) out.length = mediaDuration() ? clock(mediaDuration()) : "";
   // the element is the only thing that knows where playback really is; state.pos is
@@ -287,6 +291,9 @@ function buildRuns(raw, def, source) {
     const isNext = tag.startsWith("next");
     const fields = fieldSet(isNext ? "nextplaying" : src);
     switch (tag) {
+      // with nothing loaded the device answers the legacy title tag with this line,
+      // which is where "< not playing >" on a stopped screen comes from
+      case "title": return trackLoaded() ? (fields.title || "") : "< not playing >";
       case "codeclong": return fields.codec_long || fields.codec || "";
       case "nextartist": return fields.artist || "";
       case "length": return fields.length || (mediaDuration() ? clock(mediaDuration()) : "--:--");
@@ -912,14 +919,18 @@ function render() {
       if (String(e.raw).includes("currentposition")) {
         state.timeNode = { el, raw: e.raw, def: skin.def, source: e.source };
       }
-      const runs = buildRuns(e.raw, skin.def, e.source);
+      // With nothing loaded the device has no tags at all, and the labels that read
+      // them come out empty rather than showing whatever their $if2 fallback is:
+      // the info column goes blank while the literal row titles stay.
+      const fieldDriven = /[%$]/.test(String(e.raw || ""));
+      const runs = (!showTrack && fieldDriven) ? null : buildRuns(e.raw, skin.def, e.source);
       if (runs) {
         // the runs carry their own weight and slant, so the box goes regular
         el.style.fontWeight = "400";
         el.style.fontStyle = "normal";
         el.appendChild(runs);
       } else {
-        el.textContent = plainText(e.raw || "");
+        el.textContent = (!showTrack && fieldDriven) ? "" : plainText(e.raw || "");
       }
       el.dataset.text = el.textContent || "";
       // Font size as a fraction of the label box height, calibrated against a
