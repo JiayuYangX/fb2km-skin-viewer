@@ -198,16 +198,20 @@ function fitLabels(root) {
     // with two dots; cutting flattens the label, which only happens to text that
     // cannot fit even at the smallest size
     const full = el.dataset.text || "";
-    if (full) {
+    // a label that holds one symbol (the emoji marker many skins put before a
+    // title) has nothing to cut: slicing it would either leave half a surrogate
+    // pair or replace the glyph itself with the dots
+    const codepoints = full ? [...full].length : 0;
+    if (full && codepoints > 2) {
       el.style.textOverflow = "clip";   // the dots are ours, not the browser's
       if (textWidth(el, size, full) > box * 0.98) {
         let cut = full;
         while (cut.length > 1 && textWidth(el, size, cut + "..") > box * 0.98) cut = cut.slice(0, -1);
-        applyCut(el, cut.length);
+        applyCut(el, [...cut].length);
         // the canvas and the layout can disagree by a hair: let the box settle it
         while (cut.length > 1 && el.scrollWidth > el.clientWidth) {
           cut = cut.slice(0, -1);
-          applyCut(el, cut.length);
+          applyCut(el, [...cut].length);
         }
       }
     }
@@ -223,8 +227,9 @@ function applyCut(el, n) {
   for (const span of [...el.querySelectorAll("span")]) {
     if (done) { span.remove(); continue; }
     const text = span.textContent || "";
-    if (left >= text.length) { left -= text.length; continue; }
-    span.textContent = text.slice(0, left);
+    const chars = [...text];                 // cut by code point, never mid pair
+    if (left >= chars.length) { left -= chars.length; continue; }
+    span.textContent = chars.slice(0, left).join("");
     left = 0;
     done = true;
   }
