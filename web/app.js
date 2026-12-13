@@ -1599,8 +1599,11 @@ function setModes(next) {
   if ("onetrack" in next) state.onetrack = !!next.onetrack;
   if ("repeatAll" in next) state.repeatAll = !!next.repeatAll;
   if ("stopAfter" in next) state.stopAfter = !!next.stopAfter;
-  if (state.onetrack) state.shuffle = false;   // the app keeps them exclusive
-  if (state.shuffle) state.onetrack = false;
+  // shuffle and one track exclude each other, and whichever was asked for here
+  // wins: with one track playing, pressing shuffle has to clear it, not be
+  // cleared by it
+  if ("shuffle" in next && state.shuffle) state.onetrack = false;
+  if ("onetrack" in next && state.onetrack) state.shuffle = false;
   return modesChanged();
 }
 
