@@ -1298,7 +1298,13 @@ static void remember_skin(Session &sess, const string &label, const fs::path &ro
     // carry the same name (two generations of one skin, say) both stay on offer
     for (size_t i = 0; i < sess.sources.size(); i++) {
         if (sess.sources[i].label != label) continue;
-        if (sess.sources[i].root == root) { sess.active = i; return; }
+        if (sess.sources[i].root == root) {
+            // the same path opened again: take the bytes as they are NOW. A package
+            // whose file was replaced keeps the same name and path, and holding the
+            // first copy in memory showed its old images until the viewer restarted
+            if (!files.empty()) sess.sources[i].files = std::move(files);
+            sess.active = i; return;
+        }
         break;
     }
     auto taken = [&](const string &name) {
@@ -1788,12 +1794,28 @@ static void load_web_assets() {
 // switch to another skin on the client side, and then an edit to that folder has
 // to be noticed too. Packages live in memory and cannot change, so they add only
 // a constant.
+static uint64_t fnv1a64(const string &s) {
+    uint64_t h = 1469598103934665603ULL;
+    for (unsigned char c : s) { h ^= c; h *= 1099511628211ULL; }
+    return h;
+}
+
 static string skin_fingerprint(const Session &sess) {
     uint64_t newest = 0;
     uint64_t total = 0;
     size_t count = 0;
     for (const auto &src : sess.sources) {
-        if (!src.files.empty()) { count++; continue; }
+        if (!src.files.empty()) {
+            // a package lives in memory and cannot change while open, but a DIFFERENT
+            // package opened under the same name must not look like the old one: fold
+            // the bytes into the stamp so the page and the image urls see the new one
+            for (const auto &kv : src.files) {
+                total += (uint64_t)kv.second.size();
+                newest ^= fnv1a64(kv.second);
+            }
+            count++;
+            continue;
+        }
         // a source may be the folder that *holds* the skins (an opened project
         // root, say) rather than one skin: walk it either way, a few levels deep
         std::error_code ec;
@@ -1968,7 +1990,19 @@ static void handle_client(SOCKET c, Session &sess, std::mutex &mtx) {
         o << "{";
         bool first = true;
         for (const auto &src : sess.sources) {
-            if (src.label != want || !src.files.empty()) continue;
+            if (src.label != want) continue;
+            if (!src.files.empty()) {
+                // package files have no mtime to read: hash what sits in memory
+                for (const auto &kv : src.files) {
+                    string ext = lower(fs::path(kv.first).extension().string());
+                    if (ext != ".txt" && ext != ".png" && ext != ".jpg") continue;
+                    if (!first) o << ",";
+                    first = false;
+                    o << "\"" << json_escape(kv.first) << "\":\"" << std::hex
+                      << fnv1a64(kv.second) << std::dec << "\"";
+                }
+                break;
+            }
             fs::path dir = sub.empty() ? src.root : src.root / wide(sub);
             std::error_code ec;
             for (auto it = fs::recursive_directory_iterator(dir, ec);
